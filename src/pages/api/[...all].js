@@ -8,9 +8,13 @@ export const config = {
   },
 };
 
+let cachedApp;
+
 export default async function handler(req, res) {
-  const appPath = path.join(process.cwd(), "dist-server", "app.js");
-  const mod = await import(/* webpackIgnore: true */ pathToFileURL(appPath).href);
-  const app = mod.default?.default || mod.default;
-  return app(req, res);
+  if (!cachedApp) {
+    const appPath = path.join(process.cwd(), "dist-server", "app.js");
+    const mod = await import(/* webpackIgnore: true */ pathToFileURL(appPath).href);
+    cachedApp = mod.default?.default || mod.default;
+  }
+  return cachedApp(req, res);
 }

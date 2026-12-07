@@ -4,9 +4,8 @@ const backendUrl = process.env.BACKEND_URL;
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
-    "/api/*": ["./dist-server/**/*", "./package.json"],
-    "/api/[...all]": ["./dist-server/**/*", "./package.json"],
-    "/pages/api/[...all]": ["./dist-server/**/*", "./package.json"],
+    "/api/*": ["./dist-server/**/*", "./node_modules/**/*"],
+    "/api/[...all]": ["./dist-server/**/*", "./node_modules/**/*"],
   },
   async rewrites() {
     // Optional: proxy /api to a separate backend in local/dev setups.
