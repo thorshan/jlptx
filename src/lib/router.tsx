@@ -33,7 +33,7 @@ export function useParams() {
 
 export function useSearchParams() {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const sp = useNextSearchParams();
   const setSearchParams = (next: any) => {
     const params = next instanceof Function ? next(new URLSearchParams(sp?.toString())) : next;

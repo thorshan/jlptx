@@ -1,15 +1,23 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.BACKEND_URL || "http://localhost:5050";
+const backendUrl = process.env.BACKEND_URL;
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/*": ["./dist-server/**/*"],
+  },
   async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backendUrl}/api/:path*`,
-      },
-    ];
+    // Optional: proxy /api to a separate backend in local/dev setups.
+    // When unset (e.g. Vercel unified deploy), the Next API catch-all serves /api.
+    if (backendUrl) {
+      return [
+        {
+          source: "/api/:path*",
+          destination: `${backendUrl}/api/:path*`,
+        },
+      ];
+    }
+    return [];
   },
   async headers() {
     return [
