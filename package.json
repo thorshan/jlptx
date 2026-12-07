@@ -9,7 +9,7 @@
     "start": "concurrently -n next,server -c blue,green \"next start\" \"npm run start:server\"",
     "lint": "eslint",
     "dev:server": "node node_modules/typescript/bin/tsc -p tsconfig.server.json && node dist-server/server.js",
-    "build:server": "node node_modules/typescript/bin/tsc -p tsconfig.server.json && node --input-type=commonjs -e \"require('fs').writeFileSync('dist-server/package.json', JSON.stringify({type:'module'})+'\\n')\"",
+    "build:server": "node node_modules/typescript/bin/tsc -p tsconfig.server.json && node --input-type=commonjs -e \"require('fs').writeFileSync('dist-server/package.json', JSON.stringify({type:'commonjs'})+'\\n')\"",
     "start:server": "node dist-server/server.js"
   },
   "dependencies": {

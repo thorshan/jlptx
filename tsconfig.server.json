@@ -2,8 +2,8 @@
   "compilerOptions": {
     "rootDir": "./src/server",
     "outDir": "./dist-server",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
     "target": "ES2022",
     "lib": ["ESNext"],
     "types": ["node"],
