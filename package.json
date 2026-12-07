@@ -2,6 +2,7 @@
   "name": "jlptx",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "concurrently -n next,server -c blue,green \"next dev\" \"npm run dev --prefix server\"",
     "build": "next build && npm run build --prefix server",
