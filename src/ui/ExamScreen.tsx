@@ -691,48 +691,62 @@ const ExamScreen = () => {
 
                   {/* OPTIONS */}
                   <div className="grid gap-3 md:gap-4">
-                    {currentQuestion.options?.map((opt, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setSelectedOption(i)}
-                        className={`w-full text-left p-4 md:p-6 rounded-2xl md:rounded-3xl border-2 transition-all flex items-center justify-between backdrop-blur-md ${
-                          selectedOption === i
-                            ? "bg-sky-500/10 border-sky-500 text-sky-400 shadow-lg"
-                            : "bg-white/5 border-white/5 text-slate-400 hover:bg-white/10"
-                        }`}
-                      >
-                        <div className="flex gap-3 md:gap-4 items-center">
-                          <span
-                            className={`flex justify-center items-center w-7 h-7 md:w-9 md:h-9 border-2 rounded-lg md:rounded-2xl font-black text-xs md:text-sm transition-colors ${
-                              selectedOption === i
-                                ? "bg-sky-500 border-sky-500 text-slate-950"
-                                : "border-white/10 text-slate-500"
-                            }`}
-                          >
-                            {i + 1}
-                          </span>
-                          <span className="font-bold text-base md:text-xl">
-                            {opt}
-                          </span>
-                        </div>
-                        <div
-                          className={`w-5 h-5 md:w-6 md:h-6 rounded-full border-2 flex items-center justify-center ${selectedOption === i ? "bg-sky-500 border-sky-500" : "border-white/10"}`}
+                    {Array.from({
+                      length: Math.max(4, currentQuestion.options?.length ?? 0),
+                    }).map((_, i) => {
+                      const opt = currentQuestion.options?.[i];
+                      const isUnavailable = !opt || !opt.trim();
+                      const isSelected = !isUnavailable && selectedOption === i;
+
+                      return (
+                        <button
+                          key={i}
+                          disabled={isUnavailable}
+                          aria-label={`Option ${i + 1}${isUnavailable ? " (unavailable)" : ""}`}
+                          onClick={() => setSelectedOption(i)}
+                          className={`w-full text-left p-4 md:p-6 rounded-2xl md:rounded-3xl border-2 transition-all flex items-center justify-between backdrop-blur-md ${
+                            isUnavailable
+                              ? "bg-white/5 border-white/5 text-slate-600 opacity-50 cursor-not-allowed"
+                              : isSelected
+                                ? "bg-sky-500/10 border-sky-500 text-sky-400 shadow-lg"
+                                : "bg-white/5 border-white/5 text-slate-400 hover:bg-white/10"
+                          }`}
                         >
-                          {selectedOption === i && (
-                            <CheckCircle2
-                              size={12}
-                              className="text-slate-950 md:hidden"
-                            />
-                          )}
-                          {selectedOption === i && (
-                            <CheckCircle2
-                              size={14}
-                              className="text-slate-950 hidden md:block"
-                            />
-                          )}
-                        </div>
-                      </button>
-                    ))}
+                          <div className="flex gap-3 md:gap-4 items-center">
+                            <span
+                              className={`flex justify-center items-center w-7 h-7 md:w-9 md:h-9 border-2 rounded-lg md:rounded-2xl font-black text-xs md:text-sm transition-colors ${
+                                isUnavailable
+                                  ? "border-white/10 text-slate-600"
+                                  : isSelected
+                                    ? "bg-sky-500 border-sky-500 text-slate-950"
+                                    : "border-white/10 text-slate-500"
+                              }`}
+                            >
+                              {i + 1}
+                            </span>
+                            <span className="font-bold text-base md:text-xl">
+                              {isUnavailable ? "—" : opt}
+                            </span>
+                          </div>
+                          <div
+                            className={`w-5 h-5 md:w-6 md:h-6 rounded-full border-2 flex items-center justify-center ${isSelected ? "bg-sky-500 border-sky-500" : "border-white/10"}`}
+                          >
+                            {isSelected && (
+                              <CheckCircle2
+                                size={12}
+                                className="text-slate-950 md:hidden"
+                              />
+                            )}
+                            {isSelected && (
+                              <CheckCircle2
+                                size={14}
+                                className="text-slate-950 hidden md:block"
+                              />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

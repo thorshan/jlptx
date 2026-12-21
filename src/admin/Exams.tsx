@@ -17,10 +17,12 @@ import {
   Minimize2,
   Search,
   X,
+  FileSpreadsheet,
 } from "lucide-react";
 
 import axios from "axios";
 import { examApi, type Exam, type Section } from "../api/examApi";
+import { questionApi, type Question } from "../api/questionApi";
 import { sectionApi } from "../api/sectionApi";
 import { LoadingScreen } from "../components/LoadingScreen";
 
@@ -99,11 +101,18 @@ const emptyForm = (): ExamForm => ({
   published: true,
 });
 
+const getQuestionId = (question: unknown): string =>
+  typeof question === "string" ? question : ((question as { _id?: string })?._id ?? "");
+
+const toCsvCell = (value: string | number) =>
+  `"${String(value).replace(/"/g, '""')}"`;
+
 const Exams = () => {
   const [exams, setExams] = useState<Exam[]>([]);
   const [availableSections, setAvailableSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isEnlarged, setIsEnlarged] = useState(false);
@@ -227,6 +236,76 @@ const Exams = () => {
       handleApiError(error);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleExportAnswers = async () => {
+    if (form.sections.length === 0) return;
+    setIsExporting(true);
+    try {
+      const questionsRes = await questionApi.getQuestions(true);
+      const questionsById = new Map<string, Question>(
+        (questionsRes.data?.data ?? []).map((q) => [q._id, q]),
+      );
+
+      const header = [
+        "Exam",
+        "Level",
+        "Section No.",
+        "Section",
+        "Question No.",
+        "Question",
+        "Correct Option",
+        "Correct Answer",
+      ]
+        .map(toCsvCell)
+        .join(",");
+
+      const rows: string[] = [];
+      let questionNo = 0;
+
+      form.sections.forEach((sectionId, sectionIdx) => {
+        const section = availableSections.find((s) => s._id === sectionId);
+        if (!section) return;
+
+        section.questions.forEach((questionRef) => {
+          const question = questionsById.get(getQuestionId(questionRef));
+          if (!question) return;
+
+          questionNo += 1;
+          rows.push(
+            [
+              form.title || "Untitled Exam",
+              form.level,
+              sectionIdx + 1,
+              section.title,
+              questionNo,
+              question.text,
+              question.correctOptionIndex + 1,
+              question.options[question.correctOptionIndex] ?? "",
+            ]
+              .map(toCsvCell)
+              .join(","),
+          );
+        });
+      });
+
+      if (rows.length === 0) return;
+
+      const csv = [header, ...rows].join("\r\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${(form.title || "exam").replace(/[\\/:*?"<>|]/g, "_")}_correct_answers.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => window.URL.revokeObjectURL(url), 0);
+    } catch (error) {
+      handleApiError(error);
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -452,6 +531,15 @@ const Exams = () => {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleExportAnswers}
+                    disabled={isExporting || form.sections.length === 0}
+                    title={form.sections.length === 0 ? "Add at least one section to export answers" : "Download the correct answers as CSV"}
+                    className="px-6 py-4 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed border border-emerald-500/20"
+                  >
+                    <FileSpreadsheet size={16} /> {isExporting ? "Exporting..." : "Export Answers (CSV)"}
+                  </button>
                   <button type="submit" disabled={isProcessing} className={`flex-1 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 ${editingId ? "bg-white text-slate-950" : "bg-sky-500 text-slate-950"}`}>
                     <Save size={16} /> {isProcessing ? "Processing" : editingId ? "Update Exam" : "Create Exam"}
                   </button>
