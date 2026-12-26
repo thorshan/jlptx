@@ -19,6 +19,8 @@ import {
   type Question,
   QuestionModule,
   QuestionCategory,
+  FIXED_TAGS,
+  LEVEL_TAGS,
 } from "../api/questionApi";
 import { LoadingScreen } from "../components/LoadingScreen";
 
@@ -65,6 +67,22 @@ const CATEGORY_TO_MODULES: Record<QuestionCategory, QuestionModule[]> = {
     QuestionModule.integrated_listening_comprehension,
   ],
 };
+
+const CATEGORY_ORDER: QuestionCategory[] = [
+  QuestionCategory.Moji_Goi,
+  QuestionCategory.Grammar,
+  QuestionCategory.Reading,
+  QuestionCategory.Listening,
+];
+
+const MODULE_ORDER = Object.fromEntries(
+  CATEGORY_ORDER.flatMap((category, categoryIndex) =>
+    CATEGORY_TO_MODULES[category].map((module, moduleIndex) => [
+      module,
+      categoryIndex * 100 + moduleIndex,
+    ]),
+  ),
+) as Record<string, number>;
 
 const formatText = (text: string) => {
   if (!text) return null;
@@ -122,7 +140,6 @@ const Questions = () => {
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
   const [form, setForm] = useState<QuestionForm>(emptyForm());
-  const [tagsInput, setTagsInput] = useState("");
 
   const fetchQuestions = async () => {
     setLoading(true);
@@ -143,21 +160,18 @@ const Questions = () => {
   const resetForm = () => {
     setForm(emptyForm());
     setEditingId(null);
-    setTagsInput("");
     setIsFormOpen(false);
   };
 
   const openCreate = () => {
     setForm(emptyForm());
     setEditingId(null);
-    setTagsInput("");
     setIsFormOpen(true);
   };
 
   const handleEdit = (q: Question) => {
     setEditingId(q._id);
     setForm({ ...q, options: [...q.options], tags: [...(q.tags || [])] });
-    setTagsInput((q.tags || []).join(", "));
     setIsFormOpen(true);
   };
 
@@ -214,15 +228,29 @@ const Questions = () => {
     }
   };
 
-  const filteredQuestions = questions.filter((q) => {
-    const matchesSearch = q.text.toLowerCase().includes(listSearch.toLowerCase());
-    const matchesCategory = selectedCategory === "ALL" || q.category === selectedCategory;
-    const matchesModule = selectedModule === "ALL" || q.module === selectedModule;
-    const matchesTag = selectedTag === "ALL" || (q.tags && q.tags.includes(selectedTag));
-    return matchesSearch && matchesCategory && matchesModule && matchesTag;
-  });
+  const filteredQuestions = questions
+    .filter((q) => {
+      const matchesSearch = q.text.toLowerCase().includes(listSearch.toLowerCase());
+      const matchesCategory = selectedCategory === "ALL" || q.category === selectedCategory;
+      const matchesModule = selectedModule === "ALL" || q.module === selectedModule;
+      const matchesTag = selectedTag === "ALL" || (q.tags && q.tags.includes(selectedTag));
+      return matchesSearch && matchesCategory && matchesModule && matchesTag;
+    })
+    .sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      if (dateA !== dateB) return dateA - dateB;
 
-  const allTags = Array.from(new Set(questions.flatMap((q) => q.tags || []))).sort();
+      const categoryA = CATEGORY_ORDER.indexOf(a.category);
+      const categoryB = CATEGORY_ORDER.indexOf(b.category);
+      if (categoryA !== categoryB) return categoryA - categoryB;
+
+      const moduleA = MODULE_ORDER[a.module] ?? Number.MAX_SAFE_INTEGER;
+      const moduleB = MODULE_ORDER[b.module] ?? Number.MAX_SAFE_INTEGER;
+      return moduleA - moduleB;
+    });
+
+  const allTags = Array.from(new Set([...FIXED_TAGS, ...questions.flatMap((q) => q.tags || [])]));
 
   if (loading) return <LoadingScreen />;
 
@@ -424,18 +452,38 @@ const Questions = () => {
                   ))}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Tags (Comma separated)</label>
-                  <input
-                    className="w-full bg-slate-950/50 p-4 rounded-2xl border border-white/5 outline-none focus:border-sky-500/50 transition-all text-sm font-medium text-white"
-                    placeholder="e.g., N5, Kanji"
-                    value={tagsInput}
-                    onChange={(e) => {
-                      setTagsInput(e.target.value);
-                      const tags = e.target.value.split(",").map((t) => t.trim()).filter((t) => t !== "");
-                      setForm({ ...form, tags });
-                    }}
-                  />
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Level Tags</label>
+                  <div className="flex flex-wrap gap-3">
+                    {LEVEL_TAGS.map((tag) => {
+                      const selected = form.tags.includes(tag);
+                      return (
+                        <label
+                          key={tag}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer transition-all select-none ${
+                            selected
+                              ? "bg-sky-500/10 border-sky-500/40 text-sky-400"
+                              : "bg-white/5 border-white/5 text-slate-400 hover:border-sky-500/30"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            onChange={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                tags: selected
+                                  ? prev.tags.filter((t) => t !== tag)
+                                  : [...prev.tags, tag],
+                              }))
+                            }
+                            className="h-4 w-4 rounded border-white/20 bg-slate-950 text-sky-500 accent-sky-500 focus:ring-sky-500/40"
+                          />
+                          <span className="text-[10px] font-black uppercase tracking-widest">{tag}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

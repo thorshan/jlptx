@@ -11,7 +11,9 @@ export interface Section<Q = string> {
   point?: number;
   minPassedMark?: number;
   questions: Q[];
-  tag?: string;
+  levelTag?: string;
+  examTag?: string;
+  tag?: string; // Legacy single tag
 }
 
 export interface Exam<Q = string> {

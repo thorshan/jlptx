@@ -23,7 +23,7 @@ import {
 import axios from "axios";
 import { examApi, type Exam, type Section } from "../api/examApi";
 import { questionApi, type Question } from "../api/questionApi";
-import { sectionApi } from "../api/sectionApi";
+import { sectionApi, getSectionTags } from "../api/sectionApi";
 import { LoadingScreen } from "../components/LoadingScreen";
 
 import {
@@ -168,7 +168,9 @@ const Exams = () => {
   const filteredSections = useMemo(() => {
     if (filterTag === "All" || !filterTag) return availableSections;
     const query = filterTag.toLowerCase();
-    return availableSections.filter((s) => s.tag?.toLowerCase().includes(query));
+    return availableSections.filter((s) =>
+      getSectionTags(s).some((tag) => tag.toLowerCase().includes(query)),
+    );
   }, [availableSections, filterTag]);
 
   const resetForm = () => {
@@ -517,7 +519,9 @@ const Exams = () => {
                         <div key={s._id} onClick={() => toggleSectionSelection(s._id)} className={`p-4 rounded-[1.5rem] cursor-pointer flex justify-between items-center transition-all ${isSelected ? "bg-sky-500/10 border border-sky-500/40" : "bg-white/5 border border-transparent hover:border-white/10"}`}>
                           <div>
                             <span className={`font-black uppercase italic ${isSelected ? "text-sky-400" : "text-slate-400"}`}>{s.title}</span>
-                            {s.tag && <span className="ml-2 text-[8px] font-black uppercase bg-white/5 px-2 py-0.5 rounded text-slate-500 border border-white/5">{s.tag}</span>}
+                            {getSectionTags(s).map((tag) => (
+                              <span key={tag} className="ml-2 text-[8px] font-black uppercase bg-white/5 px-2 py-0.5 rounded text-slate-500 border border-white/5">{tag}</span>
+                            ))}
                             <div className="flex gap-3 text-[8px] font-black uppercase text-slate-600 mt-1">
                               <span className="flex items-center gap-1"><Database size={8} /> {s.questions.length} Qs</span>
                               <span className="flex items-center gap-1"><Clock size={8} /> {s.duration}m</span>

@@ -32,6 +32,14 @@ export enum QuestionCategory {
   Listening = "Listening",
 }
 
+export const LEVEL_TAGS = ["N5", "N4", "N3", "N2", "N1"] as const;
+export const EXAM_TYPE_TAGS = [
+  "JLPT Old Questions",
+  "Level Test",
+  "Custom Test",
+] as const;
+export const FIXED_TAGS = [...LEVEL_TAGS, ...EXAM_TYPE_TAGS] as string[];
+
 export interface Question {
   _id: string;
   refText: string;
@@ -44,6 +52,7 @@ export interface Question {
   refImage?: string;
   refAudio?: string;
   tags: string[];
+  createdAt?: string;
 }
 
 export const questionApi = {

@@ -18,8 +18,8 @@ import {
   X,
   GripVertical,
 } from "lucide-react";
-import { sectionApi, type Section } from "../api/sectionApi";
-import { questionApi, type Question } from "../api/questionApi";
+import { sectionApi, getSectionTags, type Section } from "../api/sectionApi";
+import { questionApi, type Question, LEVEL_TAGS, EXAM_TYPE_TAGS } from "../api/questionApi";
 import { LoadingScreen } from "../components/LoadingScreen";
 import axios from "axios";
 import {
@@ -75,12 +75,18 @@ interface ValidationError {
   errors: Record<string, string[]>;
 }
 
+const isLevelTag = (tag?: string): tag is string =>
+  !!tag && LEVEL_TAGS.some((t) => t === tag);
+const isExamTag = (tag?: string): tag is string =>
+  !!tag && EXAM_TYPE_TAGS.some((t) => t === tag);
+
 const emptyForm = () => ({
   title: "",
   desc: "",
   duration: 30,
   questions: [] as string[],
-  tag: "",
+  levelTag: "",
+  examTag: "",
 });
 
 const Sections = () => {
@@ -98,7 +104,8 @@ const Sections = () => {
   const [filterCategory, setFilterCategory] = useState<string>("All");
   const [filterModule, setFilterModule] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sectionsFilterTag, setSectionsFilterTag] = useState("All");
+  const [sectionsFilterLevelTag, setSectionsFilterLevelTag] = useState("All");
+  const [sectionsFilterExamTag, setSectionsFilterExamTag] = useState("All");
 
   const [form, setForm] = useState(emptyForm());
 
@@ -120,7 +127,28 @@ const Sections = () => {
 
   const categories = useMemo(() => ["All", ...new Set(allQuestions.map((q) => q.category).filter(Boolean))], [allQuestions]);
   const modules = useMemo(() => ["All", ...new Set(allQuestions.map((q) => q.module).filter(Boolean))], [allQuestions]);
-  const availableTags = useMemo(() => ["All", ...new Set(sections.map((s) => s.tag).filter(Boolean) as string[])], [sections]);
+  const levelTagOptions = useMemo(
+    () => [
+      "All",
+      ...new Set([
+        ...LEVEL_TAGS,
+        ...sections.map((s) => s.levelTag).filter(Boolean) as string[],
+        ...sections.map((s) => s.tag).filter(isLevelTag),
+      ]),
+    ],
+    [sections],
+  );
+  const examTagOptions = useMemo(
+    () => [
+      "All",
+      ...new Set([
+        ...EXAM_TYPE_TAGS,
+        ...sections.map((s) => s.examTag).filter(Boolean) as string[],
+        ...sections.map((s) => s.tag).filter(isExamTag),
+      ]),
+    ],
+    [sections],
+  );
 
   const filteredQuestions = allQuestions.filter((q) => {
     const categoryMatch = filterCategory === "All" || q.category === filterCategory;
@@ -130,9 +158,15 @@ const Sections = () => {
 
   const filteredSectionsEntries = sections.filter((s) => {
     const searchLower = searchQuery.toLowerCase();
-    const matchesSearch = s.title.toLowerCase().includes(searchLower) || (s.tag && s.tag.toLowerCase().includes(searchLower));
-    const matchesTag = sectionsFilterTag === "All" || s.tag === sectionsFilterTag;
-    return matchesSearch && matchesTag;
+    const tags = getSectionTags(s);
+    const matchesSearch =
+      s.title.toLowerCase().includes(searchLower) ||
+      tags.some((tag) => tag.toLowerCase().includes(searchLower));
+    const matchesLevel =
+      sectionsFilterLevelTag === "All" || tags.includes(sectionsFilterLevelTag);
+    const matchesExam =
+      sectionsFilterExamTag === "All" || tags.includes(sectionsFilterExamTag);
+    return matchesSearch && matchesLevel && matchesExam;
   });
 
   const fetchData = async () => {
@@ -176,7 +210,8 @@ const Sections = () => {
       desc: section.desc || "",
       duration: section.duration,
       questions: questionIds,
-      tag: section.tag || "",
+      levelTag: section.levelTag || (isLevelTag(section.tag) ? section.tag : ""),
+      examTag: section.examTag || (isExamTag(section.tag) ? section.tag : ""),
     });
     setIsFormOpen(true);
   };
@@ -275,13 +310,20 @@ const Sections = () => {
                   </button>
                 )}
               </div>
-              <div className="relative min-w-[180px]">
+              <div className="flex flex-wrap gap-2">
                 <select
-                  value={sectionsFilterTag}
-                  onChange={(e) => setSectionsFilterTag(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:border-sky-500/50 appearance-none cursor-pointer"
+                  value={sectionsFilterLevelTag}
+                  onChange={(e) => setSectionsFilterLevelTag(e.target.value)}
+                  className="min-w-[160px] flex-1 bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:border-sky-500/50 appearance-none cursor-pointer"
                 >
-                  {availableTags.map((tag) => (<option key={tag} value={tag} className="bg-[#020617]">{tag === "All" ? "ALL TAGS" : tag.toUpperCase()}</option>))}
+                  {levelTagOptions.map((tag) => (<option key={tag} value={tag} className="bg-[#020617]">{tag === "All" ? "ALL LEVELS" : tag.toUpperCase()}</option>))}
+                </select>
+                <select
+                  value={sectionsFilterExamTag}
+                  onChange={(e) => setSectionsFilterExamTag(e.target.value)}
+                  className="min-w-[180px] flex-1 bg-white/5 border border-white/10 rounded-2xl py-3 px-4 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:border-sky-500/50 appearance-none cursor-pointer"
+                >
+                  {examTagOptions.map((tag) => (<option key={tag} value={tag} className="bg-[#020617]">{tag === "All" ? "ALL EXAMS" : tag.toUpperCase()}</option>))}
                 </select>
               </div>
             </div>
@@ -294,7 +336,18 @@ const Sections = () => {
                   <div className="flex-1 min-w-0 pr-4">
                     <div className="flex items-center gap-3 mb-1">
                       <h3 className="font-black text-lg truncate text-white uppercase italic tracking-tight">{s.title}</h3>
-                      {s.tag && <span className="text-[8px] font-black uppercase bg-sky-500/10 text-sky-500 px-2 py-0.5 rounded border border-sky-500/20">{s.tag}</span>}
+                      {getSectionTags(s).map((tag) => (
+                        <span
+                          key={tag}
+                          className={`text-[8px] font-black uppercase px-2 py-0.5 rounded border ${
+                            isExamTag(tag)
+                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                              : "bg-sky-500/10 text-sky-500 border-sky-500/20"
+                          }`}
+                        >
+                          {tag}
+                        </span>
+                      ))}
                     </div>
                     {s.desc && <p className="text-[11px] text-slate-400 mb-2 line-clamp-2">{s.desc}</p>}
                     <div className="flex flex-wrap gap-3 mt-3">
@@ -346,14 +399,36 @@ const Sections = () => {
               </div>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Title</label>
                     <input className="w-full bg-slate-950/50 p-4 rounded-2xl border border-white/5 outline-none focus:border-sky-500/50 transition-all text-sm font-bold text-white" placeholder="Section Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Tag</label>
-                    <input className="w-full bg-slate-950/50 p-4 rounded-2xl border border-white/5 outline-none focus:border-sky-500/50 transition-all text-sm font-bold text-white" placeholder="e.g. N5, Kanji" value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} />
+                    <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Level Tag</label>
+                    <select
+                      className="w-full bg-slate-950/50 p-4 rounded-2xl border border-white/5 outline-none focus:border-sky-500/50 transition-all text-sm font-bold text-sky-400 appearance-none"
+                      value={form.levelTag}
+                      onChange={(e) => setForm({ ...form, levelTag: e.target.value })}
+                    >
+                      <option value="">Select level</option>
+                      {levelTagOptions.filter((tag) => tag !== "All").map((tag) => (
+                        <option key={tag} value={tag}>{tag}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Exam Tag</label>
+                    <select
+                      className="w-full bg-slate-950/50 p-4 rounded-2xl border border-white/5 outline-none focus:border-emerald-500/50 transition-all text-sm font-bold text-emerald-400 appearance-none"
+                      value={form.examTag}
+                      onChange={(e) => setForm({ ...form, examTag: e.target.value })}
+                    >
+                      <option value="">Select exam</option>
+                      {examTagOptions.filter((tag) => tag !== "All").map((tag) => (
+                        <option key={tag} value={tag}>{tag}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
